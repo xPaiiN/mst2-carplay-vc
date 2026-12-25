@@ -666,8 +666,10 @@ Planned features which are not implemented in this repo yet. More research is ne
 - Same as with a cable:
   - media info, cover and shuffle in the cluster
   - telephony and turn by turn in the cluster
+  - altscreen in the cluster
   - ambient light and Dolby Atmos
-- Tested with an iPhone 14 Pro and an iPhone 15 Pro on my ZR unit with H29.344.66
+  - native custom full-link settings menu
+- Tested with iPhone 14 Pro and iPhone 15 Pro on iOS 18 and 27 on my HU
 - Test build only, no release date yet
 - More info in the [wiki](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Wireless-CarPlay)
 
