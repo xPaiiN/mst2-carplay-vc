@@ -584,6 +584,9 @@ Planned features which are not implemented in this repo yet. More research is ne
 - A custom settings page in HMI, replacing the stock Full-Link/Smartphone config menu
 - With options to enable parts of the patch
 
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/30.jpg" width="400"> |
+| :----------------------------------------------------------: |
+
 ### Song info instead of "USB"
 
 - The media info box of the navigation map and the car menu on the main screen
@@ -620,6 +623,9 @@ Planned features which are not implemented in this repo yet. More research is ne
 - The ambient light follows the most dominant color of the current album cover
 - Green color during calls
 
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/31.jpg" width="400"> |
+| :----------------------------------------------------------: |
+
 ### Display resolution
 
 - Can be set to 100, 105, 110, 115, 120 or 125 %
@@ -649,9 +655,31 @@ Planned features which are not implemented in this repo yet. More research is ne
 ### Spatial Audio / Dolby Atmos Surround Sound
 
 - Apple Music in Atmos over CarPlay, decoded on the head unit and mixed down to the stereo pair
-- Using all available 6 channels for an external MOST amp
 - With selectable sound modes
-- Work in progress
+- Works with a USB cable and over Wi-Fi in the wireless test build
+- Work in progress: using all 6 channels for an external MOST amp
+
+### Native wireless CarPlay
+
+- CarPlay without a USB cable or a third-party dongle
+- Uses the Bluetooth and Wi-Fi of the HU
+- Same as with a cable:
+  - media info, cover and shuffle in the cluster
+  - telephony and turn by turn in the cluster
+  - ambient light and Dolby Atmos
+- Tested with an iPhone 14 Pro and an iPhone 15 Pro on my ZR unit with H29.344.66
+- Test build only, no release date yet
+- More info in the [wiki](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Wireless-CarPlay)
+
+#### Device manager
+
+- Can replace the stock device manager in the Full Link settings
+- Shows all phones and their connection status (wireless, USB or Bluetooth only)
+- Connect, disconnect and remove a phone
+- Switch between two iPhones or between wireless CarPlay and USB
+- Select the main iPhone and have it connect automatically when starting the car
+
+
 
 ## CarPlay map in the Virtual Cockpit (paid solution)
 
