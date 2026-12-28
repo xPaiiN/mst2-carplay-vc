@@ -1,14 +1,22 @@
 #!/bin/sh
 # Made by xPaiiN <3
 # github.com/xPaiiN/mst2-carplay-vc
-# v2.0
+# v3.0
 case "$0" in */*) CPVC_SCRIPT_DIR="${0%/*}" ;; *) CPVC_SCRIPT_DIR=. ;; esac
 exec 2>/dev/null
-[ -f "$CPVC_SCRIPT_DIR/cpvc_lib.sh" ] && . "$CPVC_SCRIPT_DIR/cpvc_lib.sh" || { echo "MST2 CarPlay VC v2.0 - uninstall script"; echo "-----------------------------------------"; echo "Error: the package on the SD card is incomplete (E07)"; echo "cpvc_lib.sh is missing."; echo ""; echo "No changes were made."; exit 1; }
+_u="${CPVC_ROOT:-}/tsd/lib/carplayvc/.upd"
+# An interrupted update is put back first, by the scripts it came with; then this script starts again from its file.
+if [ -f "$_u/journal" ] && [ -f "$_u/run/cpvc_apply.sh" ] && [ "${CPVC_UNDONE:-no}" = no ]; then
+    CPVC_UNDONE=yes; export CPVC_UNDONE
+    sh "$_u/run/cpvc_apply.sh" --undo
+    exec sh "$0" "$@"
+fi
+for _l in "$CPVC_SCRIPT_DIR/cpvc_lib.sh" "$_u/run/cpvc_lib.sh"; do grep -q '^CPVC_API=30$' "$_l" 2>/dev/null && break; _l=; done
+[ -n "$_l" ] && . "$_l" || { echo "MST2 CarPlay VC v3.0 - uninstall script"; echo "-----------------------------------------"; echo "Error: the menu files do not belong together (E27)"; echo "Copy the menu files of one package to the unit again."; echo ""; echo "No changes were made."; exit 1; }
 
 DEBUG=no
 [ -f "$STATE/debug-enabled" ] && DEBUG=yes
-_mutating=no
+_mutating=no _mm_changed=no
 SEP="-----------------------------------------"
 step() { echo "step $1/4 $2..."; }
 ok() { echo "          ok"; }
@@ -24,7 +32,9 @@ fail() {
     if [ "$_mutating" = yes ]; then
         restore_snapshot >/dev/null 2>&1 || _restore_failed=yes
         [ "$_restore_failed" = no ] && cleanup_snapshot
+        sync 2>/dev/null
     fi
+    remount_ro
     echo "          error"
     echo ""
     case "$_code" in
@@ -37,6 +47,7 @@ fail() {
         D08) echo "Error: runHMI.sh could not be restored (D08)"; echo "The original runHMI.sh could not be written back." ;;
         D09) echo "Error: iap2.cfg could not be restored (D09)"; echo "The original iap2.cfg could not be written back." ;;
         D10) echo "Error: patch files could not be removed (D10)"; echo "Some patch files are still on the unit." ;;
+        D12) echo "Error: mm-ipod could not be restored (D12)"; echo "The original CarPlay program could not be written back." ;;
         D11) echo "Error: state files could not be removed (D11)"; echo "Some state files are still on the unit." ;;
     esac
     echo ""
@@ -66,6 +77,7 @@ restore_file() {
 
 snapshot() {
     mkdir -p "$STATE/.tmp" || return 1
+    if [ "$_mm_own" = yes ]; then save_file "$MMIPOD" "$STATE/.tmp/disable.mmipod" || return 1; fi
     save_file "$RUN_HMI" "$STATE/.tmp/disable.runHMI" || return 1
     save_file "$IAP2" "$STATE/.tmp/disable.iap2" || return 1
     for _f in $PAYLOAD_FILES; do save_file "$_f" "$STATE/.tmp/disable.${_f##*/}" || return 1; done
@@ -78,11 +90,12 @@ restore_snapshot() {
     restore_file "$IAP2" "$STATE/.tmp/disable.iap2" || _rc=1
     for _f in $PAYLOAD_FILES; do restore_file "$_f" "$STATE/.tmp/disable.${_f##*/}" || _rc=1; done
     for _m in $MARKERS; do restore_file "$STATE/$_m" "$STATE/.tmp/disable.marker.$_m" || _rc=1; done
+    if [ "$_mm_changed" = yes ]; then restore_file "$MMIPOD" "$STATE/.tmp/disable.mmipod" && chmod 755 "$MMIPOD" 2>/dev/null || _rc=1; fi
     return $_rc
 }
 
 cleanup_snapshot() {
-    rm -f "$STATE/.tmp/disable.runHMI" "$STATE/.tmp/disable.iap2"
+    rm -f "$STATE/.tmp/disable.mmipod" "$STATE/.tmp/disable.runHMI" "$STATE/.tmp/disable.iap2"
     for _f in $PAYLOAD_FILES; do rm -f "$STATE/.tmp/disable.${_f##*/}"; done
     for _m in $MARKERS; do rm -f "$STATE/.tmp/disable.marker.$_m"; done
 }
@@ -101,7 +114,9 @@ _runhmi_clean() {
 step 1 "checking installed patch"
 old_full_present && fail D01 "older patch installed"
 v1_present && fail D02 "v1 installed"
-_patch_state=no _recover=no
+_patch_state=no _recover=no _mm_own=no
+_own_wrapper "$MMIPOD" && _mm_own=yes
+_was=$(installed_release)
 patch_present && _patch_state=yes
 if [ "$_patch_state" = yes ] && ! patch_owned; then
     recovery_backups_ok || fail D04 "patch owner unknown and stock backups invalid"
@@ -124,6 +139,11 @@ if [ "$_patch_state" != yes ]; then
     echo "Made by xPaiiN <3"
     exit 0
 fi
+if [ "$_mm_own" = yes ] && ! _stock_mmipod "$MM_ORIG"; then
+    find_sd
+    _stock_mmipod "$SD_BACKUP/mm-ipod" || fail D04 "mm-ipod backup"
+fi
+info "v$_was"
 ok
 
 step 2 "restoring runHMI.sh"
@@ -176,6 +196,12 @@ elif restore_iap2_state; then
     _iap2_info="iap2.cfg restored"
 fi
 [ "$_iap2_done" = yes ] || fail D09 "iap2 restore"
+if [ "$_mm_own" = yes ]; then
+    ROOT_RW=yes
+    remount_root_rw || fail D06 "/ not writable"
+    _mm_changed=yes
+    restore_mmipod || fail D12 "mm-ipod restore"
+fi
 remove_payload || fail D10 "payload removal"
 for _f in $PAYLOAD_FILES; do [ ! -f "$_f" ] || fail D10 "payload removal verify"; done
 remove_markers || fail D11 "marker removal"
@@ -184,12 +210,22 @@ cleanup_snapshot
 info "$_iap2_info"
 info "cpvc-bridge.jar removed"
 info "cpvc-cover-elf removed"
+if [ "$_mm_own" = yes ]; then
+    info "mm-ipod restored"
+    rm -f "$MM_ORIG"
+elif [ -f "$MM_ORIG" ] && _same_file "$MMIPOD" "$MM_ORIG"; then
+    # an install that broke off left this copy; it equals the program itself
+    ROOT_RW=yes
+    remount_root_rw && rm -f "$MM_ORIG"
+fi
 ok
 
 step 4 "cleaning up"
 clean_ram
+clear_staged
 rm -rf "$STATE" 2>/dev/null
 rm -rf "$LIB_DIR" 2>/dev/null
+sync 2>/dev/null
 remount_ro
 ok
 
@@ -197,6 +233,7 @@ echo ""
 [ "$_recover" = yes ] && echo "Restored from the original backups."
 [ -d "$STATE" ] && echo "The state folder is partly kept."
 echo "Everything ok. Patch successfully removed :)"
+echo "The menu settings were removed too."
 echo "Backups and logs on sd not removed."
 echo "Now reboot the HU to apply (Hold volume/power knob 12 sec)"
 echo "To remove this menu, run \"Restore GEM from backup\" after reboot"

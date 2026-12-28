@@ -1,9 +1,10 @@
 #!/bin/sh
 # Made by xPaiiN <3
 # github.com/xPaiiN/mst2-carplay-vc
-# v2.0
+# v3.0
 case "$0" in */*) CPVC_SCRIPT_DIR="${0%/*}" ;; *) CPVC_SCRIPT_DIR=. ;; esac
-[ -f "$CPVC_SCRIPT_DIR/cpvc_lib.sh" ] && . "$CPVC_SCRIPT_DIR/cpvc_lib.sh" || { echo "MST2 CarPlay VC v2.0 - collect logs script"; echo "-----------------------------------------"; echo "Error: the package on the SD card is incomplete (E07)"; echo "cpvc_lib.sh is missing."; echo ""; echo "No logs were saved."; exit 1; }
+for _l in "$CPVC_SCRIPT_DIR/cpvc_lib.sh"; do grep -q '^CPVC_API=30$' "$_l" 2>/dev/null && break; _l=; done
+[ -n "$_l" ] && . "$_l" || { echo "MST2 CarPlay VC v3.0 - collect logs script"; echo "-----------------------------------------"; echo "Error: the menu files do not belong together (E27)"; echo "Copy the menu files of one package to the unit again."; echo ""; echo "No logs were saved."; exit 1; }
 
 SEP="-----------------------------------------"
 step() { echo "step $1/3 $2..."; }
@@ -72,7 +73,7 @@ _compat=unknown
     echo "stamp=$_stamp"
     echo "hmi=${HU_VERSION:-unknown} variant=${HU_VARIANT:-unknown} train=${HU_TRAIN:-unknown}"
     echo "region=${HU_REGION:-unknown} platform=${HU_PLATFORM:-unknown} tested=$_tested"
-    echo "active=$_act debug=$_dbg compat=$_compat"
+    echo "active=$_act installed=$(installed_release) debug=$_dbg compat=$_compat"
 } > "$DEST/SUMMARY.txt" 2>/dev/null || _failed=yes
 sh "$CPVC_SCRIPT_DIR/cpvc_state.sh" > "$DEST/status.txt" 2>/dev/null
 ls -l /proc 2>/dev/null > "$DEST/proc-listing.txt"
@@ -93,6 +94,14 @@ _cp_if "$IAP2.bak" "$DEST/files/iap2.cfg.bak"
 _cp_if "$IAP2_ETC" "$DEST/files/iap2.cfg.etc"
 _cp_if "$JAR_DEST" "$DEST/files/cpvc-bridge.jar"
 _cp_if "$COVER_DEST" "$DEST/files/cpvc-cover-elf"
+_cp_if "$TEL_DEST" "$DEST/files/cpvc-tel-lib.so"
+_cp_if "$INSTALLED" "$DEST/files/state/installed"
+_cp_if "$JOURNAL" "$DEST/files/state/journal"
+_cp_if "$UNIT" "$DEST/files/state/unit"
+_cp_if "$STATE/settings.conf" "$DEST/files/state/settings.conf"
+_cp_if "$SD_PKG" "$DEST/files/cpvc-package.txt"
+_own_wrapper "$MMIPOD" && _cp_if "$MMIPOD" "$DEST/files/mm-ipod"
+ls -l "$MMIPOD" "$MM_ORIG" "$IPOD_DRV" "$LIB_DIR" "$UPD" "$JAR_DIR" "$SYSTEM_SCRIPTS" > "$DEST/files/file-sizes.txt" 2>/dev/null
 for _m in $MARKERS; do
     _cp_if "$STATE/$_m" "$DEST/files/state/$_m"
 done

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # Made by xPaiiN <3
 # github.com/xPaiiN/mst2-carplay-vc
-# v2.0
+# v3.0
 """Remove private data from a "Collect Logs" folder before you post it.
 
     python cpvc_clean_logs.py <folder>
 
 Writes <folder>-clean/ and <folder>-clean.zip next to the folder. The folder itself is not changed.
 
-Removed: VIN, serial numbers, MAC, Bluetooth and IPv6 addresses, phone numbers, phone, contact and carrier
-names, GPS sentences and coordinates, navigation and position lines of the system log, destination, call and
+Removed: VIN, serial numbers, MAC, Bluetooth and IPv6 addresses, phone numbers, the phone book and call list
+lines of the system log, phone, contact and carrier names, hotspot names and keys, GPS sentences and coordinates, navigation and position lines of the system log, destination, call and
 contact entries of the iAP2 trace, raw iAP2 payload bytes (the authentication certificate among them).
 Kept: firmware, unit type, patch logs, song info, the iAP2 message flow, the cover transfer, local IPv4 addresses.
 
@@ -22,7 +22,7 @@ import shutil
 import sys
 import zipfile
 
-BINARY_EXT = ('.jar', '.jpg', '.jpeg', '.png', '.zip')
+BINARY_EXT = ('.jar', '.so', '.jpg', '.jpeg', '.png', '.zip')
 BINARY_NAMES = ('cpvc-cover-elf',)
 
 VIN = re.compile(r'(?<![A-Za-z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Za-z0-9])')
@@ -34,7 +34,24 @@ NMEA = re.compile(r'\$(?:G[PNLAB]|PASCD|PAGC)[A-Z]{0,3},[^\s\]\)]*')
 SERIAL_KV = re.compile(r'(?i)\b(sernum|serial(?:number|no|_?num)?|seriennummer)(\s*[=:]\s*)([^\s,;\]]+)')
 VIN_KV = re.compile(r'(?i)\b(vin|fin)(\s*[=:]\s*)([A-Za-z0-9]{11,17})')
 SPLIT_MAC = re.compile(r'(?i)(mac[\w ]*?address[ .:]*)([0-9a-f]{6})[ :-]?([0-9a-f]{6})')
-SECRET_KV = re.compile(r'(?i)\b(ssid|passphrase|password|psk|wpa_?key|imei|imsi|iccid|udid)(\s*[=:]\s*)(\S+)')
+SECRET_KV = re.compile(r'(?i)\b(passphrase|password|psk|wpa_?key|link_?key\w*|imei|imsi|iccid|udid)((?:\([^)]*\))?\s*[=:]\s*)([^\s,;\]\x1b]+)')
+# Values of these keys may contain spaces: they end at a comma, the next key, a colour code or the end of the line
+VALUE = r'(.*?)(?=,|\s+successfully\b|\s+\w{1,20}\s*[=:]|\s*\x1b|\s*\[0m|\s*$)'
+SSID_KV = re.compile(r'(?i)(?<![A-Za-z])((?:default)?ssid)(\s*[=:]\s*)' + VALUE)
+NAME_KV = re.compile(r'(?i)\b(\w*(?:device|phone|friendly|host)_?name)(\s*[=:]\s*)' + VALUE)
+WLAN_LINE = re.compile(r'(?i)ssid|\bpsk\b')
+WLAN_KEY = re.compile(r'(?i)\b(key)((?:\([^)]*\))?\s*[=:]\s*)([^\s,;\]\x1b]+)')
+BARE_MAC = re.compile(r'(?i)\b(\w*(?:mac|bd_?addr|bssid|address))(\s*[=:]\s*<?)([0-9a-f]{12})(?![0-9a-z])')
+# Names of paired phones without a key in front of them
+LOOSE_NAME = [re.compile(r) for r in (r'(\bpri\(\d+\) : )([^\x1b\[]+)', r'(\bLAS=\w*\s*\| )([^\x1b\[]+)', r"(\bname= ?')([^']+)", r'(\bname: <)(<[\w -]+>|[^>]+)', r'(\bbdaddr=[^,]*, ")([^"]+)')]
+# Phone book ("BEGIN:VCARD..FN:..TEL:.."), often cut in the middle, and the call list
+PHONE_BOOK = re.compile(r'BT_APPL_PIM_DATA_IND|BEGIN:VCARD|END:VCARD|(?:^|\t)(?:FN|TEL|EMAIL|ADR)(?:;[^:]*)?:|^(?:N|ORG|NOTE|BDAY)(?:;[^:]*)?:')
+BOOK_NAME = re.compile(r'(?:\bF?N)(?:;[^:]*)?:(.*?)(?:\.\.|\r|$)')
+BOOK_NUMBER = re.compile(r'\bTEL[^:]{0,60}:([+\d][\d ()/.-]{4,}\d)')
+CALL_NUMBER = re.compile(r'\[(normal|raw): ([^\]]+)\]')
+CALL_NAME = re.compile(r'((?:\bcall:|->) )([^,\s].*?)(,\s*\[(?:normal|raw): )')
+DIGITS = re.compile(r'(?<![\w.])\+?\d{7,15}(?![\w.])|(?<![\w.:])\+?\d{2,5}(?:[ /-]\d{2,8}){1,5}(?![\w.:])')
+WORD = re.compile(r'\w+')
 COORD_KV = re.compile(r'(?i)\b(lat(?:itude)?|lon(?:gitude)?|lng|la|lo|alt(?:itude)?|heading|speed)(\s*[=:]\s*)(-?\d+(?:[.,]\d+)?)')
 DECIMAL = re.compile(r'(?<![\d.])(?<!\d\d:)-?\d{1,3}\.\d{4,}(?![\d.])')
 BIGINT = re.compile(r'(?<![\d.])-?\d{6,10}(?![\d.])')
@@ -53,11 +70,26 @@ DATA_HEX = re.compile(r'data=((?:[0-9A-Fa-f]{2} ?){4,})')
 POS_SOURCE = re.compile(r'(?i)(^|\s)(pos|gps|navi|nav|map|tmc):|imx6\.navi|tsd\.(mibstd2\.)?(nav|psd|map)|geoposition|poiwarn|dsimapview|guidance|navlocresolver')
 
 
+NAMES = ('<name>', '<phone-name>', '<contact>', '<hotspot>')
+
+
 class Cleaner:
     def __init__(self):
         self.values = {}          # exact private strings found anywhere -> placeholder
         self.positions = []       # (lat, lon) in degrees
         self.count = {}
+        self.numbers = set()      # last eight digits of every known phone number
+        self.system = set()       # words the system uses for its own parts
+        self.keys = {}            # words in front of "=" or "(" and how often; a rare one can still be a name
+
+    def add_number(self, value):
+        d = re.sub(r'\D', '', value)
+        if len(d) >= 7:
+            self.numbers.add(d[-8:])
+
+    def known_number(self, text):
+        d = re.sub(r'\D', '', text)
+        return len(d) >= 7 and d[-8:] in self.numbers
 
     def add(self, kind, value):
         value = value.strip()
@@ -89,7 +121,34 @@ class Cleaner:
             self.add('address', m.group(3))
         for m in FROM_NAME.finditer(text):
             self.add('phone-name', m.group(1))
+        for rx in (SSID_KV, NAME_KV):
+            for m in rx.finditer(text):
+                self.add('hotspot' if rx is SSID_KV else 'phone-name', m.group(3).strip(' "\'<>'))
+        for rx in LOOSE_NAME:
+            for m in rx.finditer(text):
+                self.add('phone-name', m.group(2))
+        for m in BARE_MAC.finditer(text):
+            if m.group(3).strip('0fF'):
+                self.add('address', m.group(3))
+        for m in CALL_NUMBER.finditer(text):
+            self.add_number(m.group(2))
+        for m in CALL_NAME.finditer(text):
+            self.add('contact', m.group(2))
+        for m in re.finditer(r'\[([A-Za-z]\w*(?:\.\w+)+)\]|\b([A-Za-z]\w+)(?=::)', text):
+            self.system.update((m.group(1) or m.group(2)).split('.'))
+        for m in re.finditer(r'\b([A-Za-z]\w+)(?=[=(])', text):
+            self.keys[m.group(1)] = self.keys.get(m.group(1), 0) + 1
         for line in text.splitlines():
+            if PHONE_BOOK.search(line):
+                for m in BOOK_NAME.finditer(line):
+                    self.add('contact', m.group(1).strip(' ;'))
+                for m in BOOK_NUMBER.finditer(line):
+                    self.add_number(m.group(1))
+            if WLAN_LINE.search(line):
+                for rx in (SECRET_KV, WLAN_KEY):
+                    for m in rx.finditer(line):
+                        if len(m.group(3)) >= 8:
+                            self.add('key', m.group(3))
             p = PARAM.match(line)
             if p and NAME_KEYS.match(p.group('key')) and p.group('key').lower() != 'label' and not HEX_ONLY.match(p.group('val').strip() or '00'):
                 self.add('name', p.group('val'))
@@ -110,8 +169,11 @@ class Cleaner:
                 return
 
     def finish_harvest(self, own_text=''):
+        # A contact called like a part of the system would empty the log
+        for v in [v for v, ph in self.values.items() if ph == '<contact>' and (v in self.system or self.keys.get(v, 0) >= 5)]:
+            del self.values[v]
         # Names from the unit's own config (accessory name, feature names) are not private
-        for v in [v for v, ph in self.values.items() if ph in ('<name>', '<phone-name>')
+        for v in [v for v, ph in self.values.items() if ph in NAMES
                   and re.search(r'(?<!\w)' + re.escape(v) + r'(?!\w)', own_text)]:
             del self.values[v]
         # Spellings of the same value: MAC with ":" or "-", upper and lower case, plain hex
@@ -130,13 +192,20 @@ class Cleaner:
         self.lats = sorted(set(round(p[0], 2) for p in self.positions))
         self.lons = sorted(set(round(p[1], 2) for p in self.positions))
         ordered = sorted(self.values, key=len, reverse=True)
-        names = [v for v in ordered if self.values[v] in ('<name>', '<phone-name>')]
+        names = [v for v in ordered if self.values[v] in NAMES and WORD.search(v)]
         names = [v for v in names if not HEX_ONLY.match(v)]
         hexish = [v for v in ordered if v not in names and re.fullmatch(r'[0-9A-Fa-f:\- x]+', v)]
         plain = [v for v in ordered if v not in names and v not in hexish]
-        self.rx_names = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(v) for v in names) + r')(?!\w)') if names else None
+        # A phone book has a thousand names: look only for those whose first word is in the line
+        first = {}
+        for v in names:
+            first.setdefault(WORD.search(v).group(0), []).append(v)
+        self.rx_names = dict((w, re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(v) for v in vs) + r')(?!\w)')) for w, vs in first.items())
         self.rx_hex = re.compile('|'.join(re.escape(v) for v in hexish), re.I) if hexish else None
         self.rx_plain = re.compile('|'.join(re.escape(v) for v in plain)) if plain else None
+
+    def names_in(self, line):
+        return [self.rx_names[w] for w in sorted(set(WORD.findall(line)) & self.rx_names.keys())]
 
     def near_position(self, value):
         try:
@@ -167,16 +236,28 @@ class Cleaner:
         if trace:
             line = self.clean_trace_line(line)
         line = self.sub(self.rx_plain, lambda m: self.values.get(m.group(0), '<private>'), line, 'known values')
-        line = self.sub(self.rx_names, lambda m: self.values.get(m.group(0), '<name>'), line, 'names')
+        for rx in self.names_in(line):
+            line = self.sub(rx, lambda m: self.values.get(m.group(0), '<name>'), line, 'names')
+        line = self.sub(CALL_NAME, lambda m: m.group(0) if masked(m.group(2)) else m.group(1) + '<contact>' + m.group(3), line, 'names')
+        line = self.sub(CALL_NUMBER, lambda m: '[%s: <phone-number>]' % m.group(1), line, 'phone number')
+        for rx in LOOSE_NAME:
+            line = self.sub(rx, lambda m: m.group(0) if masked(m.group(2)) else m.group(1) + '<phone-name>', line, 'names')
+        line = self.sub(SSID_KV, lambda m: private(m, '<hotspot>'), line, 'hotspot')
+        line = self.sub(NAME_KV, lambda m: private(m, '<phone-name>'), line, 'names')
+        if WLAN_LINE.search(line):
+            line = self.sub(WLAN_KEY, lambda m: m.group(1) + m.group(2) + '<removed>', line, 'hotspot')
         line = self.sub(self.rx_hex, '<address>', line, 'known values')
         line = self.sub(NMEA, '<position removed>', line, 'position')
         line = self.sub(VIN_KV, lambda m: m.group(1) + m.group(2) + '<vin>', line, 'vin')
         line = self.sub(SERIAL_KV, lambda m: m.group(1) + m.group(2) + '<serial>', line, 'serial')
         line = self.sub(SECRET_KV, lambda m: m.group(1) + m.group(2) + '<removed>', line, 'other ids')
+        line = self.sub(BARE_MAC, lambda m: m.group(1) + m.group(2) + '<address>', line, 'address')
         line = self.sub(MAC, '<address>', line, 'address')
         line = self.sub(HEX48, '<address>', line, 'address')
         line = self.sub(IPV6, '<ipv6>', line, 'address')
         line = self.sub(PHONE, '<phone-number>', line, 'phone number')
+        if self.numbers:
+            line = self.sub(DIGITS, lambda m: '<phone-number>' if self.known_number(m.group(0)) else m.group(0), line, 'phone number')
         line = self.sub(COORD_KV, lambda m: m.group(1) + m.group(2) + '<pos>', line, 'position')
         src = POS_SOURCE.search(line)
         if src and not trace:
@@ -208,6 +289,16 @@ class Cleaner:
         new, n = DATA_HEX.subn(lambda m: 'data=<removed %d bytes> ' % len(m.group(1).split()), line)
         self.bump('iap2 payloads', n)
         return new
+
+
+def masked(v):
+    # only a placeholder; "<name> and more" is a name that was replaced halfway
+    return re.match(r'<[\w -]+>$', v.strip()) is not None
+
+
+def private(m, mark):
+    v = m.group(3).strip(' "\'')
+    return m.group(0) if not v or masked(v) or v.lower() in GENERIC else m.group(1) + m.group(2) + mark
 
 
 def is_text(path):
@@ -245,6 +336,9 @@ def clean_folder(src, dst):
             continue
         trace = os.path.basename(p).startswith('iap2_')
         lines = texts[p].split('\n')
+        kept = [l for l in lines if not PHONE_BOOK.search(l)]
+        c.bump('phone book', len(lines) - len(kept))
+        lines = kept
         with open(out, 'w', encoding='utf-8', newline='') as f:
             f.write('\n'.join(c.clean_line(l, trace) for l in lines))
     return c
@@ -254,8 +348,7 @@ def leftovers(c, dst):
     """Second, independent look at the result: nothing private may be left."""
     left = {}
     probes = [v for v in c.values if len(v) >= 4]
-    words = [re.compile(r'(?<!\w)' + re.escape(v) + r'(?!\w)') for v in probes if c.values[v] in ('<name>', '<phone-name>')]
-    probes = [v for v in probes if c.values[v] not in ('<name>', '<phone-name>')]
+    probes = [v for v in probes if c.values[v] not in NAMES]
     for root, _, names in os.walk(dst):
         for n in names:
             p = os.path.join(root, n)
@@ -266,10 +359,18 @@ def leftovers(c, dst):
             for v in probes:
                 if v.lower() in tl:
                     left[c.values[v]] = left.get(c.values[v], 0) + 1
-            for w in words:
-                if w.search(t):
-                    left['name'] = left.get('name', 0) + 1
-            for kind, rx in (('vin', VIN_KV), ('serial', SERIAL_KV), ('position', NMEA), ('address', MAC), ('address', HEX48), ('phone number', PHONE)):
+            for line in t.split('\n'):
+                for kind, hit in (('name', any(rx.search(line) for rx in c.names_in(line))),
+                                  ('phone book', PHONE_BOOK.search(line)),
+                                  ('phone number', c.numbers and any(c.known_number(m.group(0)) for m in DIGITS.finditer(line))),
+                                  ('name', any(not masked(m.group(2)) for m in CALL_NAME.finditer(line))),
+                                  ('hotspot', any(private(m, '') != m.group(0) for m in SSID_KV.finditer(line))),
+                                  ('hotspot', WLAN_LINE.search(line) and any(not m.group(3).startswith('<') for rx in (WLAN_KEY, SECRET_KV) for m in rx.finditer(line))),
+                                  ('name', any(private(m, '') != m.group(0) for m in NAME_KV.finditer(line))),
+                                  ('name', any(not masked(m.group(2)) for rx in LOOSE_NAME for m in rx.finditer(line)))):
+                    if hit:
+                        left[kind] = left.get(kind, 0) + 1
+            for kind, rx in (('phone number', CALL_NUMBER), ('address', BARE_MAC), ('vin', VIN_KV), ('serial', SERIAL_KV), ('position', NMEA), ('address', MAC), ('address', HEX48), ('phone number', PHONE)):
                 for m in rx.finditer(t):
                     s = m.group(0)
                     if '<' in s:

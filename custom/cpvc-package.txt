@@ -1,0 +1,21 @@
+format 1
+release 3.0
+min_from 3.0
+file custom/cpvc/cpvc-bridge-base.jar 259202
+file custom/cpvc/cpvc-bridge-cn.jar 264664
+file custom/cpvc/cpvc-bridge-eu.jar 264634
+file custom/cpvc/cpvc-bridge-na.jar 264641
+file custom/cpvc/cpvc-cover-elf 25013
+file custom/cpvc/cpvc-hook-ipod-mm 463
+file custom/cpvc/cpvc-tel-lib.so 17662
+file custom/greenmenu/mibstd2-carplay-vc.esd 2025
+file custom/greenmenu/scripts/cpvc_lib.sh 27385
+file custom/greenmenu/scripts/cpvc_install.sh 13660
+file custom/greenmenu/scripts/cpvc_install_debug.sh 217
+file custom/greenmenu/scripts/cpvc_uninstall.sh 9741
+file custom/greenmenu/scripts/cpvc_state.sh 5975
+file custom/greenmenu/scripts/cpvc_logs.sh 5183
+file custom/greenmenu/scripts/cpvc_check.sh 4465
+file custom/greenmenu/scripts/cpvc_update.sh 3647
+file custom/greenmenu/scripts/cpvc_apply.sh 8087
+end 1

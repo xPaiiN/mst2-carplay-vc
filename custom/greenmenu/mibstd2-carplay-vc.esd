@@ -1,11 +1,11 @@
 # Made by xPaiiN <3
 # github.com/xPaiiN/mst2-carplay-vc
-# v2.0
+# v3.0
 screen carplay-vc Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "MST2 CarPlay VC v2.0 - Made by xPaiiN <3"
+    label   "MST2 CarPlay VC v3.0 - Made by xPaiiN <3"
     poll    0
 keyValue
     value   String sys 0x00000000 0
@@ -13,11 +13,21 @@ keyValue
     poll    0
 keyValue
     value   String sys 0x00000000 0
-    label   "Patch to bring CarPlay song info natively to Virtual Cockpit"
+    label   "Patch to integrate CarPlay natively into Virtual Cockpit"
     poll    0
+
 keyValue
     value   String sys 0x00000000 0
-    label   "Enables 'Share to External Maps' for Navi variants"
+    label   "-----------------------------------------"
+    poll    0
+keyValue
+    value   int per 0x01a000d7 4
+    label   "Battery voltage [V]"
+    format  0.1 "0.0"
+    poll    500
+keyValue
+    value   String sys 0x00000000 0
+    label   ">12.0V OK     <12.0V Warning     <11.6V Critical"
     poll    0
 keyValue
     value   String sys 0x00000000 0
@@ -33,6 +43,18 @@ script
 script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/cpvc_uninstall.sh"
     label   "Uninstall"
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "-----------------------------------------"
+    poll    0
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/cpvc_check.sh"
+    label   "Update - Step 1 - Verify"
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/cpvc_update.sh"
+    label   "Update - Step 2 - Execute"
 
 keyValue
     value   String sys 0x00000000 0

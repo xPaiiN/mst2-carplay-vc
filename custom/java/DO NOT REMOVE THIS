@@ -1,0 +1,4 @@
+cpvc-bridge.jar in this folder is empty on purpose, please leave it.
+
+It replaces the file of v2.0 on the sd-card. So the old v2.0 menu stops with an error (E07)
+instead of installing a mix of both versions. v3.0 itself uses custom/cpvc/.
