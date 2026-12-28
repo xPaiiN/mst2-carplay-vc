@@ -1,0 +1,14 @@
+#!/bin/ksh
+# Made by xPaiiN <3
+# github.com/xPaiiN/mst2-carplay-vc
+# v3.0
+# Takes the place of mm-ipod and starts the original with the phone library. Any other name gets the plain original.
+CPVC_HOOK=public
+case "${0##*/}" in
+    mm-ipod|cpvc-hook-ipod-mm) ;;
+    *) exec /usr/sbin/mm-ipod.orig "$@" ;;
+esac
+[ -x /usr/sbin/mm-ipod.orig ] || exit 1
+TEL=/tsd/lib/carplayvc/cpvc-tel-lib.so
+[ -s "$TEL" ] && export LD_PRELOAD="$TEL"
+exec /usr/sbin/mm-ipod.orig "$@"
