@@ -1,15 +1,20 @@
 # mst2-carplay-vc
 
-This patch brings CarPlay media information including title, artist, album, playback progress, shuffle status and cover art to the cluster instead of just showing the generic "Apple CarPlay" text.
+This patch brings CarPlay media information including title, artist, album, playback progress, shuffle status and cover art to the cluster instead of just showing the generic "Apple CarPlay" text. Telephony also shows up on cluster, with recently called list, call duration, battery state, mute and hold.
 
-It also enables a "Share to External Maps" button within navigation apps to directly import the addresses into the internal Navi.
+It also enables a "Share to External Maps" button within navigation apps to directly import the addresses into the internal Navi, a higher display resolution for more content on the main display (iOS 26+) and keeps CarPlay visible next to the front PDC view. The ambient light follows the color of the album cover and turns green during calls, the navigation map and car menu show the current song instead of just "USB" and the device list shows the real iPhone name.
 
-Supports HMI version H29.xxx.xx with FW 04xx or higher (see [Compatibility](#compatibility)).
+Media info on cluster is turned on by default after install. Other features can be controlled in a custom settings menu in the Full-Link/Smartphone section of the HU.
 
-Compatible with Virtual Cockpit and non-VC clusters (ZR + PQ).
+Supports most HMI versions H29.xxx.xx with FW 04xx or higher (see [Compatibility](#compatibility)).
+
+Compatible with Virtual Cockpit and non-VC clusters (ZR + PQ)
 
 Works both on wired USB-cable and wireless connection via third-party dongles.
 
+See [feature availability](#features) for every unit
+
+For more information about the patch, see [wiki](https://github.com/xPaiiN/mst2-carplay-vc/wiki).
 
 |                           Stock HU                           |
 | :----------------------------------------------------------: |
@@ -18,9 +23,6 @@ Works both on wired USB-cable and wireless connection via third-party dongles.
 |                          Patched HU                          |
 | :----------------------------------------------------------: |
 | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/2.jpg" width="1240"> |
-
-> [!IMPORTANT]
-> **Updating from v1:** Remove v1 completely first, patch and menu, then continue with v2. All steps under [Updating from v1](#updating-from-v1).
 
 ## Compatibility
 
@@ -33,24 +35,25 @@ Works both on wired USB-cable and wireless connection via third-party dongles.
 
 ### Supported head units
 
-| HMI version | Firmware                                                     | Unit   | Brand           | Region     | v2.0 | v1   |
-| ----------- | ------------------------------------------------------------ | ------ | --------------- | ---------- | ---- | ---- |
-| H29.344.66  | 0512, 0514, 0515, 0516                                       | ZR     | Seat            | EU         | ✅    | ✅    |
-| H29.319.120 | 0480                                                         | ZR, PQ | Seat, Skoda, VW | EU         | ✅    | ❌    |
-| H29.319.93  | 0468, 0469, 0472, 0475, 0477, 0478, 0480                     | ZR, PQ | Seat, Skoda, VW | EU, NA, CN | ✅    | ❌    |
-| H29.319.76  | 0475, 0478, 0480, 0605                                       | ZR, PQ | Seat, Skoda, VW | EU, NA     | ✅    | ❌    |
-| H28.28.x    | 0346, 0351, 0353, 0356, 0359, 0360, 0361, 0363, 0366, 0367, 0368, 0369, 0370 | ZR, PQ | Seat, Skoda, VW | EU, NA, CN | ❌    | ❌    |
-| H25.14.x    | 0240, 0241, 0245, 0247, 0248, 0249, 0252, 0253, 0254, 0255, 0388, 0604 | ZR, PQ | Seat, Skoda, VW | EU, NA, CN | ❌    | ❌    |
-| H24.x       | 0135, 0137, 0138                                             | ZR, PQ | Skoda, VW       | EU, RoW    | ❌    | ❌    |
+| HMI version | Firmware                                                     | Unit   | Brand           | Region     | v3.0 | v2.0 | v1   |
+| ----------- | ------------------------------------------------------------ | ------ | --------------- | ---------- | ---- | ---- | ---- |
+| H29.344.66  | 0516, 0515, 0514, 0512                                       | ZR     | Seat            | EU         | ✅    | ✅    | ✅    |
+| H29.319.120 | 0480                                                         | ZR, PQ | Seat, Skoda, VW | EU         | ✅    | ✅    | ❌    |
+| H29.319.93  | 0480, 0478, 0477, 0475, 0472, 0469, 0468                     | ZR, PQ | Seat, Skoda, VW | EU, NA, CN | ✅    | ✅    | ❌    |
+| H29.319.85  | 0476  | ZR     | Skoda           | CN         | ℹ️  | ❌    | ❌    |
+| H29.319.76  | 0605, 0480, 0478, 0475                                       | ZR, PQ | Seat, Skoda, VW | EU, NA     | ✅    | ✅    | ❌    |
+| H29.319.58  | 0472                                                         | ZR     | VW              | EU         | ℹ️  | ❌    | ❌    |
+| H28.28.x    | 0370, 0369, 0368, 0367, 0366, 0363, 0361, 0360, 0359, 0356, 0353, 0351, 0346 | ZR, PQ | Seat, Skoda, VW | EU, NA, CN | ❌    | ❌    | ❌    |
+| H25.14.x    | 0604, 0388, 0255, 0254, 0253, 0252, 0249, 0248, 0247, 0245, 0241, 0240 | ZR, PQ | Seat, Skoda, VW | EU, NA, CN | ❌    | ❌    | ❌    |
+| H24.x       | 0138, 0137, 0135                                             | ZR, PQ | Skoda, VW       | EU, RoW    | ❌    | ❌    | ❌    |
 
+- ℹ️ Factory firmware, blocked by `Install` (E05). Update to a newer firmware first, e.g. 0478 or 0480
+- HMI version counts, not firmware
+  - The same firmware can come with different HMI versions
 - RoW region isn't supported yet
 - Older HMI versions (H28 and older) and unknown variants aren't supported
 - Audi and VW with MST2 Delphi or MHI2 Harman units aren't supported
-
-> [!TIP]
-> Only H29.344.66 is tested in car. Other variants and regions have only been checked against dumps.
->
-> On untested units, enable telnet access once before you install (see [Requirements](#requirements)), so you still have access via console in case of an emergency.
+- Only H29.344.66 (ZR, EU) is tested in a car, install others at your own risk
 
 > [!IMPORTANT]
 >
@@ -58,13 +61,29 @@ Works both on wired USB-cable and wireless connection via third-party dongles.
 
 ## Features
 
-| Unit         | Navi    | Region | Media info |  Cover  | Progress | Shuffle | Share to External Maps |
-| ------------ | ------- | ------ | :--------: | :-----: | :------: | :-----: | :--------------------: |
-| ZR           | with    | EU, NA |     ✅      |    ✅    |    ✅     |    ✅    |           ✅            |
-| ZR           | without | all    |     ✅      |    ✅    |    ✅     |    ✅    |           ❌            |
-| ZR           | any     | CN     |     ✅      |    ✅    |    ✅     |    ✅    |           ❌            |
-| PQ           | any     | all    |     ✅      |    ❌    |    ❌     |    ❌    |           ❌            |
-| Type unknown | any     | all    |     ✅      | ✅ if ZR | ✅ if ZR  | ✅ if ZR |           ❌            |
+| Feature | ZR | PQ | Region | Default | Good to know |
+| --- | :---: | :---: | --- | :---: | --- |
+| Media info | ✅ | ✅ | all | on | title, artist and album |
+| Cover | ✅ | ❌ | all | on | PQ: small cluster has no field for cover |
+| Playback progress | ✅ | ❌ | all | on | uses the 4th text line, PQ only has 3 |
+| Shuffle status | ✅ | ❌ | all | on | not available for PQ yet |
+| Share to External Maps | ✅ | ✅ | EU, NA | on | only with factory navigation |
+| Telephony | ❓ | ❌ | all | off | |
+| Ambient light | ✅ | ❌ | all | off | only if multicolor ambient light is installed |
+| Media info on main screen | ❓ | ❓ | some | off | see below |
+| Real phone name | ✅ | ✅ | all | off | in the Full-Link device list |
+| Display resolution | ✅ | ✅ | all | off | iOS 26+, 110 to 125 % |
+| Front PDC view | ✅ | ❌ | all | off | needs front parking sensors. not available for PQ yet |
+
+- ❓ depends on your unit, `Install` checks it automatically
+  - Telephony: needs the same CarPlay driver as my unit (H29.344.66 EU). `Status` shows `phone support: yes` or `no`
+  - Media info on main screen: only supports these units
+    - ZR+PQ: H29.319.120 (EU)
+    - ZR: H29.344.66 (EU)
+    - PQ: H29.319.93 (NA, CN)
+- Features can be switched on or off in the new custom [settings menu](#settings-menu)
+- Both menu and `Status` in GEM show available features
+- The menu runs on all supported units
 
 ### Media info
 
@@ -72,11 +91,15 @@ Works both on wired USB-cable and wireless connection via third-party dongles.
 - Can be any media source, as long as it's displayed as a song
 - No animations for fading songs
 
+More details in wiki: [Song Data](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Song-Data)
+
 ### Cover
 
 - Takes about 3 - 6 seconds to appear on the cluster
 - The cover doesn't change if the next song has the exact same cover, e.g. for albums
 - Displays the default blank cover for songs without a cover
+
+More details in wiki: [Cover Art](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Cover-Art)
 
 ### Playback progress
 
@@ -86,10 +109,14 @@ Works both on wired USB-cable and wireless connection via third-party dongles.
 - Normal length tracks look like this: `1:05 .....|............ -2:15`
 - Live sets or tracks over an hour look like this: `0:12:30 .|.......... -1:07:30`
 
+More details in wiki: [The progress line](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Song-Data#the-progress-line)
+
 ### Shuffle status
 
 - Takes about 2 - 3 seconds to appear on the cluster
 - Mirrors the shuffle status from media apps
+
+More details in wiki: [Song Data](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Song-Data#writing-to-the-cluster-mqb-stack)
 
 ### Navigation
 
@@ -102,6 +129,127 @@ Works both on wired USB-cable and wireless connection via third-party dongles.
 |                   "Share to External Maps"                   |             Address imported into internal Navi              |
 | :----------------------------------------------------------: | :----------------------------------------------------------: |
 | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/3.jpg" width="620"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/4.jpg" width="620"> |
+
+More details in wiki: [Share to External Maps](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Share-to-External-Maps)
+
+### Telephony
+
+- Same features as a Bluetooth phone (except caller picture, phone book and favorites)
+- In the telephony menu on cluster:
+  - Recently called list (up to 12)
+    - Numbers callable from the cluster
+    - Calls to the same number are combined, with the number of calls and the time behind the name, e.g. `Name (2) - 14:05 / 24.12.`
+    - Time and date are always in the German format (24 h, day.month) for now. If you need another one, leave feedback and I will add it in the next update
+  - Battery state
+  - Native CarPlay icon in front of the "Apple CarPlay" device name
+- While calling:
+  - Call duration behind the caller name, e.g. `Name 1:23`
+    - Cluster has its own call duration field for it, but it can't be replaced yet
+  - Mute and hold buttons available
+
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/11.jpg" width="400"> |
+| :----------------------------------------------------------: |
+
+More details in wiki: [Telephony](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Telephony)
+
+### Settings menu
+
+- A custom settings page replaces the stock Full-Link/Smartphone config menu
+- Media info in the cluster and all new features can be turned on or off
+- In German and English, follows the language of the HU
+- Features and pages:
+  - CarPlay settings: Instrument cluster, Main display, Ambient light, Manage settings
+  - System & Information: version, available features, HMI and FW version, unit type
+  - Diagnostics: `Debug Mode` and `Collect logs`
+  - Restore defaults sets all features to default 
+- `Install`, `Update` and `Uninstall` only in GEM
+
+|                          Start page                          |                         Main display                         |
+| :----------------------------------------------------------: | :----------------------------------------------------------: |
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/30.jpg" width="400"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/36.jpg" width="400"> |
+
+More details in wiki: [Settings Menu](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Settings-Menu)
+
+### Translations
+
+- Only English and German supported for now
+- Translate the provided table, fill in your language and upload it as [issue](https://github.com/xPaiiN/mst2-carplay-vc/issues) or pull request
+
+More details in wiki: [Translating](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Translating)
+
+### Media info on main screen
+
+- The media info box of the navigation map and the car menu on the main screen
+- Shows artist, album and title instead of just the generic "USB"
+
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/12.jpg" width="400"> |
+| :----------------------------------------------------------: |
+
+More details in wiki: [Media info on main screen](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#media-info-on-main-screen)
+
+### Real phone name in Full-Link/Smartphone menu
+
+- The Full Link device list shows the real name of your iPhone instead of "iPhone"
+- With 2 or more iPhones every entry keeps the name of its own phone, so you can tell them apart
+- iPhone needs to be connected once
+
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/13.jpg" width="400"> |
+| :----------------------------------------------------------: |
+
+More details in wiki: [Phone names](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#phone-names)
+
+### Ambient light
+
+- The ambient light follows the most dominant color of the current album cover
+- Green color during calls
+- Color transition to the next color takes about 1 second
+- Previously set ambient light color is saved
+- Custom ambient light color can be saved from any current cover
+
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/31.jpg" width="400"> |
+| :----------------------------------------------------------: |
+
+More details in wiki: [Ambient Light](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Ambient-Light)
+
+### Display resolution (iOS 26+)
+
+- Scales main screen smaller so more elements are visible
+- Only for iOS 26+
+
+| Step          | Display resolution | Smart Display Zoom (iOS 26+) |
+| ------------- | ------------------ | ---------------------------- |
+| 100 % (stock) | 800×480            | 924×554                      |
+| 110 %         | 880×528            | 1014×608                     |
+| 115 %         | 920×552            | 1062×638                     |
+| 120 %         | 960×576            | 1110×666                     |
+| 125 %         | 1000×600           | 1736×1042                    |
+
+Smart Display Zoom is measured with screenshots on the iPhone.
+
+|                    iOS 18, 100 % (stock)                     |                    iOS 26, 100 % (stock)                     |
+| :----------------------------------------------------------: | :----------------------------------------------------------: |
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/15.jpg" width="400"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/16.jpg" width="400"> |
+
+|                        iOS 26, 110 %                         |                        iOS 26, 115 %                         |
+| :----------------------------------------------------------: | :----------------------------------------------------------: |
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/17.jpg" width="400"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/18.jpg" width="400"> |
+
+|                      Now Playing, 100 %                      |                      Now Playing, 115 %                      |
+| :----------------------------------------------------------: | :----------------------------------------------------------: |
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/19.jpg" width="400"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/20.jpg" width="400"> |
+
+More details in wiki: [Display scaling](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#display-scaling)
+
+### Front PDC view not blocking CarPlay with blackscreen
+
+- CarPlay stays visible next to the small front PDC view window
+- Blackscreen that is layered over active CarPlay screen is hidden
+- Sensors, rear camera and the RVC PDC screen are not modified
+
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/21.jpg" width="400"> |
+| :----------------------------------------------------------: |
+
+More details in wiki: [Front PDC view](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Main-Display#front-pdc-view)
 
 ## Requirements
 
@@ -124,45 +272,69 @@ Works both on wired USB-cable and wireless connection via third-party dongles.
 
 ### Prepare the sd-card
 
-Download `mst2-carplay-vc-v2.0.zip` from the [latest release](https://github.com/xPaiiN/mst2-carplay-vc/releases/latest), extract it and copy `custom/` to the sd-card along with the toolbox files. 
+Download `mst2-carplay-vc-v3.0.zip` from the [latest release](https://github.com/xPaiiN/mst2-carplay-vc/releases/latest), extract it and copy `custom/` to the sd-card along with the toolbox files. If there are still files of an older version in `custom/greenmenu/` or `custom/java/`, delete them first.
 
 **The sd-card should look like this (only showing required files for the patch):**
 
 ```text
 sd/
 └── custom/
+    ├── cpvc-package.txt
+    ├── cpvc/
+    │   ├── cpvc-bridge-base.jar
+    │   ├── cpvc-bridge-cn.jar
+    │   ├── cpvc-bridge-eu.jar
+    │   ├── cpvc-bridge-na.jar
+    │   ├── cpvc-cover-elf
+    │   ├── cpvc-hook-ipod-mm
+    │   └── cpvc-tel-lib.so
     ├── greenmenu/
     │   ├── mibstd2-carplay-vc.esd
     │   └── scripts/
+    │       ├── cpvc_apply.sh
+    │       ├── cpvc_check.sh
     │       ├── cpvc_install.sh
     │       ├── cpvc_install_debug.sh
     │       ├── cpvc_lib.sh
     │       ├── cpvc_logs.sh
     │       ├── cpvc_state.sh
-    │       └── cpvc_uninstall.sh
+    │       ├── cpvc_uninstall.sh
+    │       └── cpvc_update.sh
     └── java/
-        ├── cpvc-bridge.jar
-        └── cpvc-cover-elf
+        ├── cpvc-bridge.jar   (empty on purpose, stops the old v2.0 menu)
+        └── DO NOT REMOVE THIS
 ```
+
+> [!IMPORTANT]
+> **Check battery voltage in GEM**
+> 
+> Above 12.0 V is ok, below 12.0 V warns and below 11.6 V is critical.
+>
+> With a weak battery the HU can shut down by itself, possibly in the middle of an install, update or uninstall.
+>
+> Start the engine or connect the battery to a charger
+
+> [!IMPORTANT]
+> If you get an error, do NOT reboot instantly if anything was changed. Look up [Error codes](#error-codes) for what to do.
 
 > [!TIP]
 >
 > - To reboot the HU, hold the power/volume knob for about 12 seconds, until you see the boot logo again
 > - With 2 sd-cards inserted, the slots often swap places after a HU reboot:
 >   - sd-slot 1 becomes `/media/mp001` and sd-slot 2 becomes `/media/mp000`
-> - No sd-card needed for `Status` and `Uninstall`
->   - `Install` and `Collect Logs` need the sd-card with `custom/`
-> - The scripts back up the original `runHMI.sh` and `iap2.cfg`
+> - Always copy the complete `custom/`. There is one `cpvc-bridge-….jar` per region, the script checks that all of them are there and only installs the right one for your unit
+> - No sd-card is needed for `Status` and `Uninstall`
+>   - `Install`, `Update` and `Collect Logs` need the sd-card with `custom/`
+> - The scripts back up the original `runHMI.sh` and `iap2.cfg`, and `mm-ipod` if telephony is supported
 >   - HU:
 >     - `/tsd/hmi/runHMI.sh.bak` 
 >     - `/tsd/var/sal/carplay/iap2.cfg.bak`
+>     - `/usr/sbin/mm-ipod.orig`
 >   - SD:
 >     - `backup/carplay-vc/runHMI.sh`
 >     - `backup/carplay-vc/iap2.cfg`
->   - `Uninstall` uses the backup on the HU first, the sd-card only if that one is missing
-
-> [!IMPORTANT]
-> If you get an error, do NOT reboot instantly if anything was changed. Look up [Error codes](#error-codes) for what to do.
+>     - `backup/carplay-vc/mm-ipod`
+>   - `Uninstall` uses the backup on the HU first, the sd-card only if that one is missing (not for `iap2.cfg`)
 
 ### Install via GEM (recommended)
 
@@ -203,11 +375,12 @@ Set this network config on your laptop's network interface:
 - Locate the sd-card path
   - sd-slot 1 is `/media/mp000`
   - sd-slot 2 is `/media/mp001`
-  - Replace the `x` with your actual sd-slot
+  - Replace the `?` with your actual sd-slot
+    - You can also just execute the script with `?` as the slot
 - Run the install script:
 
 ```sh
-sh /media/mp00x/custom/greenmenu/scripts/cpvc_install.sh
+sh /media/mp00?/custom/greenmenu/scripts/cpvc_install.sh
 ```
 
 - Reboot if everything ok
@@ -219,9 +392,10 @@ sh /media/mp00x/custom/greenmenu/scripts/cpvc_install.sh
 > [!NOTE]
 >
 > - HU will be restored back to stock state
->   - `runHMI.sh` and `iap2.cfg` restored from backups (preferring HU backups) and patch files removed
+>   - `runHMI.sh`, `iap2.cfg` and `mm-ipod` restored from backups and patch files removed
+>   - all settings will be removed
 > - The menu will not be removed from GEM
->   - To remove it too, run `Restore Green Engineering Menu from backup` in GEM under /mibstd2-toolbox/customization/greenmenu and then reboot
+>   - To remove it too, run `Restore Green Engineering Menu from backup` in GEM under /mibstd2-toolbox/customization/greenmenu and reboot
 
 ### Uninstall via GEM
 
@@ -235,7 +409,7 @@ sh /media/mp00x/custom/greenmenu/scripts/cpvc_install.sh
 Connect like in [Install via telnet](#install-via-telnet), then run this uninstall script:
 
 ```sh
-sh /media/mp00x/custom/greenmenu/scripts/cpvc_uninstall.sh
+sh /media/mp00?/custom/greenmenu/scripts/cpvc_uninstall.sh
 ```
 
 ## How to troubleshoot
@@ -246,20 +420,58 @@ Only needed for reproducing issues (for errors, look up [Error codes](#error-cod
 - browse to /mibstd2-toolbox/customization/carplay-vc
 - `Install (debug, only if asked)`
   - on an already patched unit, this just turns the debug logs on
+  - or turn on `Debug Mode` in the settings menu under Diagnostics, applies after a few seconds
 - Reboot if everything ok
 - Reproduce the error
-- `Collect Logs`, it writes a folder on the sd-card: `cpvc-logs-2.0-<date>`
-- On your PC clean it with [cpvc_clean_logs.py](https://github.com/xPaiiN/mst2-carplay-vc/blob/main/tools/cpvc_clean_logs.py), open an issue and attach the logs
-- To turn debug off again: `Uninstall`, reboot, `Install`, reboot
+- `Collect Logs` in GEM or in the settings menu, writes a log folder to the sd-card: `cpvc-logs-3.0-<date>`
 
 > [!WARNING]
-> The collected logs contain sensitive data like VIN, serial numbers, location and phone name. Clean them with `cpvc_clean_logs.py` before you create an issue and attach them.
+> The collected logs contain sensitive data like VIN, serial numbers, location, phone names, your contacts and call list and the hotspot password. Clean them with [cpvc_clean_logs.py](https://github.com/xPaiiN/mst2-carplay-vc/blob/main/tools/cpvc_clean_logs.py) before you create an issue and attach them.
+>
+> Always use the script of the newest version. From v3.0 on it also removes contacts, the call list, paired phones, hotspot names and Wi-Fi keys.
 >
 > More details for debugging in the [wiki](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Debugging).
 
+## Updating to a newer version
+
+| Installed | How to get to the newest version |
+| --- | --- |
+| v3.0 or newer | Directly with the update button, you can skip versions in between |
+| v2.0 | Replace GEM menu with v3, `Uninstall`, reboot, `Install`, see [Updating from v2.0](#updating-from-v20). Also works directly with a version newer than v3.0 |
+| v1 | Remove patch **and** menu first, see [Updating from v1](#updating-from-v1) |
+
+- Copy `custom/` of the new version to the sd-card
+- Insert the sd-card in any slot
+- Open GEM
+- browse to /mibstd2-toolbox/customization/carplay-vc
+- `Update - Step 1 - Verify`, it checks the sd-card and confirms update for `Step 2`
+- `Update - Step 2 - Execute`
+- Reboot if everything ok
+- Enjoy :)
+- Feel free to share your results in this [discussion](https://github.com/xPaiiN/mst2-carplay-vc/discussions/1) <3
+
+More details in wiki: [Updating](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Updating)
+
+## Updating from v2.0
+
+Needed one last time. Unlike v1, you dont have to restore GEM menu, the new files just replace the old ones:
+
+- Delete the v2.0 files in `custom/greenmenu/` and `custom/java/` from the sd-card and copy `custom/` of v3.0
+- Insert the sd-card in any slot
+- Open GEM
+- browse to /mibstd2-toolbox/customization/greenmenu
+- `Copy custom Green Engineering Menu screens and scripts to unit`
+- Close and re-open GEM when done
+- browse to /mibstd2-toolbox/customization/carplay-vc
+  - `Status` should show `installed: yes, v2.0`
+- `Uninstall`
+- Reboot if everything ok
+- Open GEM again and `Install`
+- Reboot if everything ok
+
 ## Updating from v1
 
-v1 has to be removed completely with its own menu first. If v1 is still installed but its menu is gone, download the v1 zip for your variant from [v1.0.0 (legacy) release](https://github.com/xPaiiN/mst2-carplay-vc/releases/tag/v1.0.0), copy its `custom/` to the sd-card. Then remove it like this:
+Different from v2.0: v1 has to be removed completely with its own menu first, and the GEM menu has to be restored too. If v1 is still installed but its menu is gone, download the v1 zip for your variant from [v1.0.0 (legacy) release](https://github.com/xPaiiN/mst2-carplay-vc/releases/tag/v1.0.0), copy its `custom/` to the sd-card. Then remove it like this:
 
 - Insert the sd-card in any slot
 - Open GEM
@@ -290,10 +502,10 @@ sd/
 │   └── java/
 │       ├── cpvc-cover-bridge
 │       └── mst2-carplay-vc-<variant>-v1.jar
-└── method2-console/   (only if you used the telnet method)
+└── method2-console/   (only if optional method used)
 ```
 
-- Then continue with v2.0
+- Then continue with normal installation of v3.0
 
 ## Error codes
 
@@ -302,6 +514,8 @@ Every error has a code and says if anything was changed. If it says one of these
 - `No changes were made`
 - `All changes were undone`
 - `The unit was not changed`
+
+Only exception is E01: `runHMI.sh` was already damaged before, so do NOT reboot.
 
 > [!CAUTION]
 >
@@ -318,13 +532,15 @@ Every error has a code and says if anything was changed. If it says one of these
 | ------------- | ---------------------------------------------- | ------------------------------------------------------------ |
 | E01           | runHMI.sh is missing or damaged                | Do NOT reboot. Run `Uninstall` or manually restore the file from your backup |
 | E02           | this unit is not supported                     | The unit variant is unknown. Open an issue and attach `sd/custom/report/` |
-| E05           | this firmware is not supported yet             | Open an issue and attach `sd/custom/report/`                 |
+| E05           | this firmware is not supported yet             | H29.319.58 and H29.319.85: update the firmware first, see [Supported head units](#supported-head-units). Otherwise open an issue and attach `sd/custom/report/` |
 | E06           | no SD card found                               | Insert the SD-card with the patch and try again              |
-| E07           | the package on the SD card is incomplete       | Copy `custom/` from the zip again                            |
+| E07           | the package on the SD card is incomplete       | Copy `custom/` from the zip again. With a v3.0 sd-card and the v2.0 menu: copy the menu to the unit first |
 | E08           | mst2-carplay-vc v1 is installed                | Remove v1 completely first, see [Updating from v1](#updating-from-v1) |
 | E09           | an older patch is installed                    | Remove it with its own menu first                            |
 | E10           | iap2.cfg is not original                       | The file has an unexpected format, another patch may have replaced it. Open an issue and attach logs |
-| E11           | old install found                              | Marks of an earlier install, or another patch already set the same options. `Uninstall`, reboot, `Install` |
+| E11           | v3.0 is already installed                      | `Update - Step 1 - Verify`, then `Update - Step 2 - Execute` |
+| E11           | old install found                              | v2.0 or a partial install: `Uninstall`, reboot, `Install`    |
+| E11           | an update was interrupted                      | `Uninstall`, reboot, `Install`                               |
 | E12, E14, E26 | cannot write to the unit                       | Reboot and try again                                         |
 | E13           | cannot clean up an old install                 | Reboot and try again                                         |
 | E15           | iap2.cfg could not be prepared                 | Reboot and try again                                         |
@@ -335,6 +551,28 @@ Every error has a code and says if anything was changed. If it says one of these
 | E22, E23      | copy failed (cpvc-bridge.jar / cpvc-cover-elf) | Copy `custom/` again, then check that the unit storage isn't full |
 | E24           | runHMI.sh could not be patched                 | Do NOT reboot. Check if runHMI.sh is valid before trying again. |
 | E25           | menu could not be installed                    | Reboot and run `Install` again. If it fails again, open an issue with logs |
+| E27           | the package does not match this menu           | Copy the menu files of that package to the unit first        |
+| E27           | the menu files do not belong together          | Copy the menu files to the unit again                        |
+| E28           | phone support could not be installed           | Reboot and try again. If it fails again, open an issue with logs |
+
+**Update errors**
+
+| Code | Message                                         | What to do                                                   |
+| ---- | ----------------------------------------------- | ------------------------------------------------------------ |
+| U01  | no SD card found                                | Insert the sd-card with the new version                      |
+| U02  | the package on the SD card is incomplete        | Copy `custom/` from the zip again                            |
+| U03  | the patch is not installed                      | `Install` patch                                               |
+| U04  | another or older patch is installed             | Remove it with its own menu first                            |
+| U05  | the SD card has an older version                | See [Updating to a newer version](#updating-to-a-newer-version) |
+| U07  | this package does not support your firmware     | Your installed version keeps working                         |
+| U10  | copy failed                                     | Nothing was changed. Check the sd-card and try again         |
+| U11  | switching to the new version failed             | The version from before was restored. Try again              |
+| U12  | the last update was interrupted                 | `Update - Step 2 - Execute` undoes it, or `Uninstall`      |
+| U12  | undo incomplete                                 | Do NOT reboot. Run `Uninstall` first                         |
+| U13  | the installed version needs a new install once  | `Uninstall`, reboot, `Install`                               |
+| U14  | the installed version is not complete           | `Uninstall`, reboot, `Install`                               |
+| U15  | this SD card is not verified yet                | `Update - Step 1 - Verify` first                          |
+| U15  | the result could not be noted                   | Reboot and verify again                                      |
 
 **Uninstall errors**
 
@@ -347,6 +585,7 @@ Every error has a code and says if anything was changed. If it says one of these
 | D06, D07 | cannot write to the unit                       | Reboot and try again                                         |
 | D08, D09 | runHMI.sh / iap2.cfg could not be restored     | Do NOT reboot. Run `Uninstall` or manually restore the file from your backup. Then run `Collect Logs` |
 | D10, D11 | patch files / state files could not be removed | Run `Uninstall` again                                        |
+| D12      | mm-ipod could not be restored                  | Run `Uninstall` again with the sd-card inserted              |
 
 **Collect Logs errors**
 
@@ -375,7 +614,7 @@ Cluster Virtual Cockpit:
 
 Devices:
 
-- iPhone 14 Pro iOS 18.7.2 (main)
+- iPhone 14 Pro iOS 27.0.1 (main)
 - iPhone 15 Pro iOS 27.0.1
 - iPhone 11 Pro iOS 16.6.1
 
@@ -416,11 +655,9 @@ MHI2.5:
 
 ![](https://view-counter.tobyhagan.com/?user={xPaiiN}/{mst2-carplay-vc})
 
-
 ## Development
 
 How the patch works and what it changes is in the [wiki](https://github.com/xPaiiN/mst2-carplay-vc/wiki).
-
 
 ### Stuff
 
@@ -436,8 +673,9 @@ Also I wrote this readme by myself tho, no AI used
 
 ### To-Do (internally, not implemented)
 
-- [ ] update button that installs the newest version
-- [ ] pq: confirm media info is working
+- [x] update button that installs the newest version
+- [x] pq: confirm media info is working
+- [ ] pq: confirm share to external maps is working
 - [ ] older hmi sw h28 (fw 03xx) support
 - [ ] row support
 - [ ] delphi support
@@ -470,7 +708,7 @@ Also I wrote this readme by myself tho, no AI used
     - [ ] could be replaced with own phone name, but only without native carplay icon
   - [x] ~~removed~~ re-implemented call bypass implementation ~~from main patch as it really serves no purpose right now~~
 - [x] custom carplay config menu replacing fulllink config menu
-- [x] resync library to throttle location packet spam from hu to iphone
+- [x] resync library to keep the ack numbers between hu and iphone in order
   - [x] avoids random crashes successfully, more stable than stock without patch
 - [x] display scaling / resolution (requires iOS 26+)
 - [x] front pdc view not blocking carplay with full blackscreen
@@ -563,48 +801,6 @@ Planned features which are not implemented in this repo yet. More research is ne
 | :----------------------------------------------------------: | :----------------------------------------------------------: |
 | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/9.jpg" width="400"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/10.jpg" width="400"> |
 
-### Telephony
-
-- Same features as a Bluetooth phone (except caller picture)
-- In the telephony menu:
-  - recently called list (up to 12)
-    - numbers callable from the cluster
-    - combined call dates
-  - battery state
-  - native CarPlay icon in front of the "Apple CarPlay" device name
-- While calling:
-  - call duration behind the caller name
-  - mute and hold buttons available
-
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/11.jpg" width="400"> |
-| :----------------------------------------------------------: |
-
-### Settings menu
-
-- A custom settings page in HMI, replacing the stock Full-Link/Smartphone config menu
-- With options to enable parts of the patch
-
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/30.jpg" width="400"> |
-| :----------------------------------------------------------: |
-
-### Song info instead of "USB"
-
-- The media info box of the navigation map and the car menu on the main screen
-- Shows artist, album and title instead of just "USB"
-  - Currently displayed without any media source
-
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/12.jpg" width="400"> |
-| :----------------------------------------------------------: |
-
-### Real phone name in Full-Link/Smartphone menu
-
-- The Full Link device list shows the real name of your iPhone instead of just "iPhone"
-- With 2 or more iPhones every entry keeps the name of its own phone, so you can tell them apart. Two phones connected at the same time isn't tested yet
-- A phone that hasn't been connected yet stays "iPhone" until it has been connected once
-
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/13.jpg" width="400"> |
-| :----------------------------------------------------------: |
-
 ### Volume numbers
 
 - The volume popup on the head unit shows the volume as a number (0 to 30) right next to the bar
@@ -616,41 +812,10 @@ Planned features which are not implemented in this repo yet. More research is ne
 
 ### Resync library
 
-- A small additional library which throttles the location packet spam from HU to iPhone, which otherwise causes random crashes (even with no patch enabled)
-
-### Ambient light
-
-- The ambient light follows the most dominant color of the current album cover
-- Green color during calls
-
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/31.jpg" width="400"> |
-| :----------------------------------------------------------: |
-
-### Display resolution
-
-- Can be set to 100, 105, 110, 115, 120 or 125 %
-- Only for iOS 26 and newer
-  - iOS 18 and older don't have smart display scaling
-
-|                    iOS 18, 100 % (stock)                     |                    iOS 26, 100 % (stock)                     |
-| :----------------------------------------------------------: | :----------------------------------------------------------: |
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/15.jpg" width="400"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/16.jpg" width="400"> |
-
-|                        iOS 26, 110 %                         |                        iOS 26, 115 %                         |
-| :----------------------------------------------------------: | :----------------------------------------------------------: |
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/17.jpg" width="400"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/18.jpg" width="400"> |
-
-|                      Now Playing, 100 %                      |                      Now Playing, 115 %                      |
-| :----------------------------------------------------------: | :----------------------------------------------------------: |
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/19.jpg" width="400"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/20.jpg" width="400"> |
-
-### Front PDC view not blocking CarPlay with blackscreen
-
-- CarPlay stays visible next to the small front PDC view window
-- Sensors, rear camera and the RVC PDC screen stay stock
-
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/21.jpg" width="400"> |
-| :----------------------------------------------------------: |
+- A small additional library which stops the spamming of location packets from HU to iPhone
+- Keeps the packet numbers (ACK) between HU and iPhone in order
+- The stock USB driver sometimes sends an older number than before. Then the iPhone keeps resetting and the connection crashes
+- This is a fix for random crashing issues caused by the stock design implementation of TechniSat's iap2 driver
 
 ### Spatial Audio / Dolby Atmos Surround Sound
 
@@ -658,19 +823,20 @@ Planned features which are not implemented in this repo yet. More research is ne
 - With selectable sound modes
 - Works with a USB cable and over Wi-Fi in the wireless test build
 - Work in progress: using all 6 channels for an external MOST amp
+- No ETA
 
 ### Native wireless CarPlay
 
 - CarPlay without a USB cable or a third-party dongle
-- Uses the Bluetooth and Wi-Fi of the HU
+- Uses the Bluetooth and WiFi of the HU
 - Same as with a cable:
   - media info, cover and shuffle in the cluster
   - telephony and turn by turn in the cluster
-  - altscreen in the cluster
+  - altscreen in cluster
   - ambient light and Dolby Atmos
   - native custom full-link settings menu
 - Tested with iPhone 14 Pro and iPhone 15 Pro on iOS 18 and 27 on my HU
-- Test build only, no release date yet
+- Test build only, no ETA
 - More info in the [wiki](https://github.com/xPaiiN/mst2-carplay-vc/wiki/Wireless-CarPlay)
 
 #### Device manager
@@ -680,8 +846,6 @@ Planned features which are not implemented in this repo yet. More research is ne
 - Connect, disconnect and remove a phone
 - Switch between two iPhones or between wireless CarPlay and USB
 - Select the main iPhone and have it connect automatically when starting the car
-
-
 
 ## CarPlay map in the Virtual Cockpit (paid solution)
 
@@ -693,6 +857,7 @@ CarPlay maps right in the Virtual Cockpit. Apple Maps or Google Maps as a second
 - Cycle through chosen layouts
   - Map area, cluster layout, turn cards, lanes and arrival times are set individually for every cluster layout
 - Auto light and dark mode
+  - Waze: a bug currently prevents dark mode on the cluster, it's already fixed in the Waze beta
 - Turn arrow and lanes keep running natively
 - Speed signs, stop signs, traffic lights, traffic jams and road hazards supported (Some features are exclusive to Apple Maps)
 - Successfully tested with Apple Maps, Google Maps, Waze, Pelican, Blitzer.de PRO (+ more supported apps)
@@ -706,18 +871,26 @@ Made individually, will not be published here. Shoot me a DM on [Telegram](https
 
 Sneak peeks:
 
-|                  Analog gauges, Apple Maps                   |                  Analog gauges, Google Maps                  |
-| :----------------------------------------------------------: | :----------------------------------------------------------: |
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/22.jpg" width="620"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/23.jpg" width="620"> |
+|                  Analog gauges, Apple Maps                   |
+| :----------------------------------------------------------: |
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/22.jpg" width="1240"> |
 
-|                    Fullscreen, Apple Maps                    |                   Fullscreen, Google Maps                    |
+| Fullscreen, Apple Maps | Fullscreen, Google Maps |
 | :----------------------------------------------------------: | :----------------------------------------------------------: |
 | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/24.jpg" width="620"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/25.jpg" width="620"> |
 
-|                      Cupra layout, Waze                      |                   Cupra layout, Apple Maps                   |
+| Cupra layout, Google Maps (iOS 27) | Cupra layout, Waze (iOS 27) |
 | :----------------------------------------------------------: | :----------------------------------------------------------: |
-| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/26.jpg" width="620"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/27.jpg" width="620"> |
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/38.jpg" width="620"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/39.jpg" width="620"> |
 
-|            Analog gauges, alternative Google Maps            |       Option to turn off maps to reduce load on iPhone       |
+| Cupra layout, Waze | Cupra layout, Waze zoomed |
+| :----------------------------------------------------------: | :----------------------------------------------------------: |
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/37.jpg" width="620"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/26.jpg" width="620"> |
+
+| Cupra layout, Apple Maps | Analog gauges, Google Maps |
+| :----------------------------------------------------------: | :----------------------------------------------------------: |
+| <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/27.jpg" width="620"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/23.jpg" width="620"> |
+
+| Analog gauges, alternative Google Maps | Option to turn off maps to reduce load on iPhone |
 | :----------------------------------------------------------: | :----------------------------------------------------------: |
 | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/28.jpg" width="620"> | <img src="https://github.com/xPaiiN/mst2-carplay-vc/blob/main/pics/29.jpg" width="620"> |
