@@ -3,4 +3,7 @@
 *.esd -text
 *.jar binary
 *.jpg binary
-custom/java/cpvc-cover-elf binary
+*.so binary
+custom/cpvc/cpvc-cover-elf binary
+custom/cpvc/cpvc-hook-ipod-mm text eol=lf
+custom/cpvc-package.txt text eol=lf
