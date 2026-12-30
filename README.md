@@ -61,14 +61,14 @@ For more information about the patch, see [wiki](https://github.com/xPaiiN/mst2-
 
 ## Features
 
-| Feature | ZR | PQ | Region | Default | Good to know |
+| Feature | ZR | PQ | Region | Default | Additional info |
 | --- | :---: | :---: | --- | :---: | --- |
 | Media info | ✅ | ✅ | all | on | title, artist and album |
 | Cover | ✅ | ❌ | all | on | PQ: small cluster has no field for cover |
 | Playback progress | ✅ | ❌ | all | on | uses the 4th text line, PQ only has 3 |
 | Shuffle status | ✅ | ❌ | all | on | not available for PQ yet |
 | Share to External Maps | ✅ | ✅ | EU, NA | on | only with factory navigation |
-| Telephony | ❓ | ❌ | all | off | |
+| Telephony | ❓ | ❌ | all | off | see below |
 | Ambient light | ✅ | ❌ | all | off | only if multicolor ambient light is installed |
 | Media info on main screen | ❓ | ❓ | some | off | see below |
 | Real phone name | ✅ | ✅ | all | off | in the Full-Link device list |
